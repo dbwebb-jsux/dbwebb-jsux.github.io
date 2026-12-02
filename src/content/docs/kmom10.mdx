@@ -4,10 +4,6 @@ description: Avslutande projekt
 ---
 
 
-:::caution[Kursmaterial uppdateras]
-Börja inte med kursmaterialet innan denna ruta är borta.
-:::
-
 Uppgifterna ska vara ditt eget arbete. Dokumentet [Fusk och disciplinnämnden](/kunskap/fusk_och_disciplin) beskriver vad som är tillåtet och inte, bland annat att du får använda AI som hjälplärare men inte som kodgenerator, och vad som händer vid misstänkt fusk. Läs det innan du lämnar in.
 
 
@@ -43,7 +39,7 @@ Välj ut fem delar av din webbshop du vill förbättra design och utseende på. 
 
 ### Krav 1B: Nya teman
 
-Skapa sidor för de tre kategorier av musikalbum som du inte valde för `category.html` i kmom02. Kategorierna i Lager-API:t är `pop`, `hard rock`, `country` och `hiphop`. På dessa sidor skapa ett passande tema som fungerar i både Light och Dark-mode. Ändra både färg, typsnitt och till dels layout för de olika kategorierna. Döp sidorna efter kategorin, till exempel `hardrock.html`, `country.html` och `hiphop.html`, och länka tydligt till dem från din förstasida så att de syns i presentationsvideon. Dokumentera under rubriken **KRAV 1B** i din redovisningstext val av typsnitt och färgpalett för de tre nya kategori-sidorna.
+Skapa sidor för de tre kategorier av musikalbum som du inte valde för `category.html` i kmom02. Kategorierna i Lager-API:t är `pop`, `hard rock`, `country` och `hiphop`. På dessa sidor skapa ett passande tema som fungerar i både Light och Dark-mode. Ändra både färg, typsnitt och till dels layout för de olika kategorierna. Döp sidorna efter kategorin, till exempel `hardrock.html`, `country.html` och `hiphop.html`, och länka tydligt till dem från din förstasida så att de syns under presentationen. Dokumentera under rubriken **KRAV 1B** i din redovisningstext val av typsnitt och färgpalett för de tre nya kategori-sidorna.
 
 _**Tips från coachen:** Använd variabler som i kmom02 och döp de till de olika kategorierna._
 
@@ -56,11 +52,13 @@ Välj tre (3) webbplatser, du behöver inte begränsas av tidigare kategorin web
 
 Analysera sedan 3 sidor från varje webbplats (totalt 9 sidor) avseende.
 
-* Färg och typsnitt (kmom02).
+* Färg och typsnitt, som i uppgiften [Typsnitt och färg del 2](/uppgifter/typsnitt_och_farg_del_2) (kmom02).
 
-* Filer som laddas ner (kmom04).
+* Filer som laddas ner, som i uppgiften [Resurser på webben](/uppgifter/resurser_pa_webben) (kmom04).
 
-* Tillgänglighet och Google Lighthouse (kmom05).
+* Tillgänglighet och Google Lighthouse, som i uppgiften [Analysverktyg](/uppgifter/analys_verktyg) (kmom05).
+
+Du behöver inte skriva en ny rapport för varje sida. Använd en tabell per webbplats för mätvärdena och skriv några meningar per webbplats om vad du ser och vad som skiljer. Räkna med en rapport på ungefär 3-4 sidor.
 
 Skriv under rubriken **KRAV 2** i redovisningstexten att du gjort kravet och om du lärde dig något specifikt under arbetet med analysen.
 
@@ -76,16 +74,28 @@ En stor del av en användarens upplevelse är när saker går fel. Lägg till fe
 
   `fetch` ger bara ett fel (exception) vid nätverksproblem. Svarar servern med ett felmeddelande, till exempel 401, 404 eller 500, går anropet ändå igenom, så du måste själv kontrollera `response.ok` (eller `response.status`) och hantera det. Testa både genom att inte ha internet uppkoppling efter sidan laddats (i Chrome DevTools, fliken Network, välj _Offline_ i listan för throttling) och genom att skicka felformaterat data. Med felformaterat menar vi till exempel ett svar som inte är giltig JSON eller ett svar där fält du förväntar dig saknas (till exempel att `products` saknar `name` eller `thumbnail_url`). Sidan ska då visa ett begripligt felmeddelande i stället för att gå sönder eller visa `undefined`.
 
-* När produkter läggs till i varukorgen får antal produkter inte överstiga lagersaldot. Lagersaldot finns som `stock` attributet på alla produkter från API:t. Se till att tydligt skriva ut/förhindra användaren i att beställa fler produkter än det finns i API:t. Regeln ska gälla överallt där man kan lägga till produkter: lägg-till-knapparna på förstasidan, plus-knappen i varukorgen, och den ska kontrolleras på nytt på ordersidan precis innan beställningen skickas (lagersaldot kan ha ändrats sedan produkten lades i varukorgen).
+  För att testa felformaterat svar utan att ändra servern kan du tillfälligt ändra URL:en i din kod så att den pekar på en adress som inte finns, eller byta ut ett fältnamn (till exempel `name` till `title`). I Chrome DevTools kan du också använda _Local overrides_ för att ersätta ett svar.
+
+  Chatten från kmom06 har redan felhantering. Gå igenom den, kontrollera att den också hanterar ett svar med fel format och dokumentera den.
+
+  När du använder Stripe: ett fel som kastas inuti `fetchClientSecret` fångas inte av din `try-catch`, utan av Stripe, och då blir betalningsrutan bara tom. Kontrollera därför sådant du kan kontrollera, till exempel lagersaldot, _innan_ du anropar `stripe.initEmbeddedCheckout`.
+
+* När produkter läggs till i varukorgen får antal produkter inte överstiga lagersaldot. Lagersaldot finns som `stock` attributet på alla produkter från API:t. Se till att tydligt skriva ut/förhindra användaren i att beställa fler produkter än det finns i API:t. Regeln ska gälla överallt där man kan lägga till produkter: lägg-till-knapparna på förstasidan, plus-knappen i varukorgen, och den ska kontrolleras på nytt på ordersidan innan betalningen startar (lagersaldot kan ha ändrats sedan produkten lades i varukorgen).
+
+Betalningen görs innan ordern skapas. Om `orders` lyckas men något `order_items`-anrop misslyckas är betalningen redan gjord, så felmeddelandet ska säga det. Att ett nytt försök kan skapa en dubblett av ordern är en känd begränsning som du får acceptera, men beskriv den i din text.
 
 Beskriv under rubriken **KRAV 3** i din redovisningstext hur du gick tillväga och hur du testade felen.
 
 
 ## Krav 4: Responsivitet (15 poäng)
 
-Använd dina kunskaper från webtec-kursen för att göra en webbplats som fungerar på ett bra sätt på enheter i alla storlekar. Använd `media-queries` på ett bra sätt i din CSS-kod. För att anpassa bilder till olika stora enheter kan artikeln [Responsiva bilder](/kunskap/responsiva-bilder) ge ett antal tips. Produktbilderna kommer från Lager API:t, där `thumbnail_url` är en liten variant av `image_url`, se avsnittet "När du inte styr över bilderna" i artikeln.
+Använd dina kunskaper från webtec-kursen för att göra en webbplats som fungerar på ett bra sätt på enheter i alla storlekar. Använd `media-queries` på ett bra sätt i din CSS-kod. För att anpassa bilder till olika stora enheter kan artikeln [Responsiva bilder](/kunskap/responsiva-bilder) ge ett antal tips. Produktbilderna kommer från Lager API:t, där `thumbnail_url` är en liten variant av `image_url`, se avsnittet "När du inte styr över bilderna" i artikeln. Använd `thumbnail_url` i listor och i varukorgen, och `image_url` bara där bilden visas stor, till exempel på kategorisidan.
 
 Några vanliga fallgropar att kontrollera:
+
+* Minst 320 px bred skärm ska fungera utan horisontell scroll, på förstasidan, kategorisidorna, ordersidan, varukorgen och chatten.
+
+* Rubriker med fast storlek (till exempel `3.25em`) som blir bredare än skärmen, och formulärfält med fast bredd (till exempel `width: 32rem`). Använd `clamp()` respektive `max-width: 100%` och `min-width: 0` (i en flexbox).
 
 * Fasta overlays och modaler (till exempel chatten) som täcker hela skärmen eller inte går att stänga på en liten skärm.
 * `vh`-enheter på mobiler, där adressfältet gör att `100vh` blir högre än den synliga ytan. Prova `dvh` eller `min-height`.

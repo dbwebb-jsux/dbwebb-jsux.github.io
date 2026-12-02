@@ -283,7 +283,7 @@ async function renderCartProducts() {
     for (let product in cart) {
       const productInfo = await products.fetchProduct(product)
       const cartItem = `<div class="cart-item">
-    <img src="${productInfo.image_url}" alt="Album art ${productInfo.name}" />
+    <img src="${productInfo.thumbnail_url}" alt="Album art ${productInfo.name}" />
     <p>${productInfo.name}</p><p>Antal: ${cart[product]}</p>
 </div>`
 
