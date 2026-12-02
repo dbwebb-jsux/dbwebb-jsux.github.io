@@ -11,7 +11,7 @@ Vi ska denna veckan implementera en kundtjänstchatt i webbshoppen.
 
 ## Förkunskaper
 
-Du bör ha klarat av kmom05 och uppgiften "[Webbshoppen del 5](/uppgifter/webbshoppen_del_5)" och jobbat igenom övningen [Azure OpenAI API](/kunskap/azure_openai_api).
+Du bör ha klarat av kmom05 och uppgiften "[Webbshoppen del 5](/uppgifter/webbshoppen_del_5)" och jobbat igenom övningen [Chatta med AI via Lager API:t](/kunskap/azure_openai_api).
 
 
 
@@ -19,4 +19,10 @@ Du bör ha klarat av kmom05 och uppgiften "[Webbshoppen del 5](/uppgifter/webbsh
 
 1. Bygg <HiddenPrompt />en chattfunktion som en webbkomponent med ett lättanvänt chattgränssnitt.
 
-1. Chatten <HiddenPrompt />ska använda sig av Azure OpenAI's API enligt övningen [Azure OpenAI API](/kunskap/azure_openai_api).
+1. Chatten <HiddenPrompt />ska använda sig av chatt-endpointen i Lager API:t (`POST /v2/chat/completions`) enligt övningen [Chatta med AI via Lager API:t](/kunskap/azure_openai_api).
+
+1. Skriv <HiddenPrompt />en egen system-prompt som passar din webbshop, alltså inte exemplet från övningen rakt av.
+
+1. Chatten <HiddenPrompt />ska vara integrerad i webbshoppens design, med samma färger, typsnitt och formspråk som resten av sidan.
+
+1. Text <HiddenPrompt />från användaren och från språkmodellen ska visas som text, aldrig tolkas som HTML.

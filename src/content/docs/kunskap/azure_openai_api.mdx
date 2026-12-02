@@ -1,31 +1,36 @@
 ---
-title: Azure OpenAI API
-description: Vi skaffar oss en API nyckel för att kunna använda LLMs via ett API.
+title: Chatta med AI via Lager API:t
+description: Vi bygger en chatt som pratar med en språkmodell (LLM) via ett API.
 ---
-
-import { YouTube } from 'astro-embed';
 
 ## Förkunskaper
 
-Du bör ha jobbat igenom kmom06, lämnat in och skapat en ny branch `kmom06`. Du kan med fördel göra nedanstående direkt i ditt webshop-repo.
+Du bör ha jobbat igenom kmom06, lämnat in och skapat en ny branch `kmom06`. Du kan med fördel göra nedanstående direkt i ditt webshop-repo. Du behöver nyckeln i `models/auth.js` från Lager API:t (se [Lager API:t](/kunskap/lager_apit)), någon ny nyckel behöver du inte skaffa.
 
 
 
-## En API-nyckel till Azure OpenAI's API
+## Chatt-endpointen i Lager API:t
 
-I videon nedan visar Emil hur du får en API-nyckel. Efter ett kort tag bör ni få ett mail med API-nyckeln, lägg till den i `models/auth.js` bredvid nyckeln för Lager API:t, som ett nytt fält `openai_api_key` i objektet. Börja med att gå till [BTH:s självserviceportal](https://bth.topdesk.net/) och följ sedan videon.
+Lager API:t har en endpoint, `POST /v2/chat/completions`, som skickar vidare ett samtal till en språkmodell (LLM) i Azure OpenAI och ger oss svaret. Du anropar den på samma sätt som du anropar resten av Lager API:t och använder samma `api_key`. Skillnaden mot att hämta produkter är att vi gör det lite mer dynamiskt, då vi vill få till ett samtal.
 
-<YouTube posterQuality="max" id="suOB5SxGn7A" />
+Det är Lager API:t som har den hemliga nyckeln till språkmodellen, inte du. Därför kan nyckeln inte läcka från din webbshop, och du behöver inte beställa något.
 
-:::caution[Nyckeln är personlig]
-Nyckeln är personlig, har en begränsad kvot (rate limit) och är kopplad till ditt namn. Av praktiska skäl checkar vi in den i `models/auth.js` och den publiceras då i din frontend-kod, precis som Lager-nyckeln. Det är en kompromiss för att kunna göra kursen utan en egen server, inte ett sätt att hantera nycklar i riktiga projekt. Dela inte nyckeln med andra och använd den inte till annat än kursen. Om nyckeln missbrukas kan den spärras.
+:::caution[Gränser och personuppgifter]
+Chatten kostar pengar varje gång den används, så det finns gränser per API-nyckel:
+
+* högst 8 anrop per minut
+* högst 50 anrop och 60 000 tokens per dag (en token är ungefär en kort ordstavelse, så det räcker till många samtal)
+* samtalet du skickar får vara högst 30 meddelanden och 8 000 tecken
+* svaret blir högst 600 tokens långt, ett längre svar kapas
+
+Det finns också en gräns för alla studenter tillsammans. Om du slår i en gräns får du ett felmeddelande, det går över dagen därpå. Testa med lite eftertanke och skriv inte en loop som anropar chatten om och om igen.
+
+Samtalen skickas till Azure OpenAI (EU Data Zone) för att få ett svar. De sparas inte av Lager API:t, bara antalet anrop och tokens per nyckel och dag. Skriv ändå aldrig personuppgifter i chatten, och dela inte din nyckel med andra.
 :::
 
 
 
-## Anrop till BTH:s OpenAI API
-
-BTH har ett digitaliseringsråd och dekan Lars Lundberg har i det rådet drivit fram att BTH ska ha möjlighet för att använda LLM's via ett API. På samma sätt som vi gör anrop till Lager API:t kommer vi göra anrop mot OpenAI's API skillnaden blir dock att vi gör det lite mer dynamiskt då vi vill få till ett samtal.
+## Anrop till chatten
 
 Nedan finns en komplett webbkomponent som du kan utgå ifrån. Läs igenom den och förstå vad varje del gör innan du bygger vidare, den är ett exempel och inte facit. Den passar ESLint-reglerna i startrepot (2 mellanslag, inga semikolon).
 
@@ -33,7 +38,7 @@ Nedan finns en komplett webbkomponent som du kan utgå ifrån. Läs igenom den o
 // components/chat-window.js
 import auth from "../models/auth.js"
 
-const url = "https://bth-ai.azure-api.net/student/openai/deployments/gpt-4o-mini/chat/completions?api-version=2025-01-01-preview"
+const url = `${auth.api_url}/chat/completions`
 
 export default class ChatWindow extends HTMLElement {
   constructor() {
@@ -51,7 +56,7 @@ export default class ChatWindow extends HTMLElement {
     this.innerHTML = `
       <div class="chat-messages"></div>
       <form class="chat-form">
-        <input type="text" class="input new-message" name="message" autocomplete="off" required>
+        <input type="text" class="input new-message" name="message" autocomplete="off">
         <button type="submit" class="button">Skicka</button>
       </form>
     `
@@ -61,8 +66,13 @@ export default class ChatWindow extends HTMLElement {
     this.querySelector(".chat-form").addEventListener("submit", (event) => {
       event.preventDefault()
       const input = event.target.elements.message
+      const message = input.value.trim()
 
-      this.sendMessage(input.value)
+      if (!message) {
+        return
+      }
+
+      this.sendMessage(message)
       input.value = ""
     })
   }
@@ -75,43 +85,61 @@ export default class ChatWindow extends HTMLElement {
     this.chatMessages.appendChild(paragraph)
   }
 
+  showError(text) {
+    // Meddelandet som inte kom fram ska inte skickas med nästa gång
+    this.messages.pop()
+    this.addMessage(text, "error-message")
+  }
+
   async sendMessage(message) {
     this.addMessage(message, "user-message")
     this.messages.push({ role: "user", content: message })
 
     try {
       const response = await fetch(url, {
-        body: JSON.stringify({ messages: this.messages }),
+        body: JSON.stringify({ api_key: auth.api_key, messages: this.messages }),
         headers: {
           "content-type": "application/json",
-          "api-key": auth.openai_api_key,
         },
         method: "POST",
       })
 
       if (!response.ok) {
-        this.addMessage(this.errorText(response.status), "error-message")
+        this.showError(this.errorText(response.status))
         return
       }
 
       const result = await response.json()
       const answer = result.choices[0].message.content
 
+      if (!answer) {
+        this.showError("Svaret blev tomt, ställ frågan på ett annat sätt eller kortare.")
+        return
+      }
+
       this.messages.push({ role: "assistant", content: answer })
       this.addMessage(answer, "bot-message")
     } catch (error) {
       console.error(error)
-      this.addMessage("Kunde inte nå chatten, kontrollera din uppkoppling och försök igen.", "error-message")
+      this.showError("Kunde inte nå chatten, kontrollera din uppkoppling och försök igen.")
     }
   }
 
   errorText(status) {
+    if (status === 400) {
+      return "Meddelandet kunde inte skickas (400). Det kan vara för långt eller blockerat av filtret, skriv om det och försök igen."
+    }
+
     if (status === 401) {
-      return "Nyckeln godkändes inte (401). Kontrollera att openai_api_key i models/auth.js är rätt."
+      return "Nyckeln godkändes inte (401). Kontrollera api_key i models/auth.js."
     }
 
     if (status === 429) {
-      return "För många anrop eller slut på kvot (429). Vänta en stund och försök igen."
+      return "För många anrop eller dagens gräns är nådd (429). Vänta en stund och försök igen."
+    }
+
+    if (status === 503) {
+      return "Chatten är tillfälligt avstängd (503). Försök igen senare."
     }
 
     return `Något gick fel (status ${status}).`
@@ -119,13 +147,25 @@ export default class ChatWindow extends HTMLElement {
 }
 ```
 
-Registrera komponenten i `main.js` som du gjorde med `single-product`, och lägg `<chat-window></chat-window>` där chatten ska visas.
+Registrera komponenten på samma sätt som du gjorde med `single-product`, i den fil där du registrerar dina andra komponenter (i startrepot `views/main.js`):
+
+```javascript
+// i views/main.js, bland de andra importerna
+import ChatWindow from "../components/chat-window.js"
+
+// och bland de andra customElements.define
+customElements.define("chat-window", ChatWindow)
+```
+
+Lägg sedan `<chat-window></chat-window>` där chatten ska visas, till exempel längst ner i `<main>` på första sidan, och länka CSS-filen från [exemplet nedan](#exempel-på-css) i `<head>` med `<link rel="stylesheet" href="chat.css" />`.
 
 ### Vad koden gör
 
-* **Importen av `auth`** ger oss nyckeln. Importen måste finnas, annars blir `auth` odefinierad. Sökvägen beror på var komponenten ligger.
+* **Importen av `auth`** ger oss `api_key` och `api_url` från `models/auth.js`. Importen måste finnas, annars blir `auth` odefinierad. Sökvägen beror på var komponenten ligger.
+* **`api_key` i bodyn** skickar vi med på samma sätt som när du anropar Lager API:t med `POST`. Svaret har samma form som OpenAI:s, därför hittar vi texten i `result.choices[0].message.content`.
 * **`this.querySelector`** söker bara inuti komponenten. Med `document.getElementById` kan vi råka hitta ett annat element med samma id om det finns flera chattar på sidan.
-* **`<form>` med `submit`** gör att Enter och knappen fungerar likadant, även på mobil, och att `required` kan stoppa tomma meddelanden. `keyup` triggas även av andra tangenter och går att missa med mobila tangentbord. Vi anropar `event.preventDefault()` så att sidan inte laddas om.
+* **`<form>` med `submit`** gör att Enter och knappen fungerar likadant, även på mobil. `keyup` triggas även av andra tangenter och går att missa med mobila tangentbord. Vi anropar `event.preventDefault()` så att sidan inte laddas om. Tomma meddelanden stoppar vi i koden med `trim()`. Vi använder inte `required`, för då blir fältet rött (`:user-invalid` från formulär-CSS:en i kmom04) varje gång vi har skickat ett meddelande och tömt det.
+* **`showError`** skriver ut felet och tar bort det senaste meddelandet ur `messages`. Det är viktigt: listan skickas med vid nästa anrop, så ett meddelande som nekats (för långt, blockerat) skulle annars göra att alla följande anrop också nekas.
 * **`messages`-listan** innehåller hela samtalet. Vi skickar med alla meddelanden varje gång, annars minns inte modellen vad som sagts tidigare. Svaret sparas med `role: "assistant"`.
 * **System-prompten** (`role: "system"`) bestämmer hur modellen beter sig. Exemplet ovan är bara ett exempel, skriv din egen som passar din webbshop: vad säljer du, hur ska chatten svara, vad ska den göra om den inte vet svaret? Testa dig fram, den spelar stor roll.
 * **`textContent` och `createElement`** i stället för `innerHTML`. Text från användaren och från modellen ska aldrig tolkas som HTML. Om vi skriver `innerHTML += message` kan en användare (eller ett svar från modellen) innehålla till exempel `<img src=x onerror="...">`, och då körs den koden i webbläsaren. Det kallas XSS (cross-site scripting). `textContent` skriver alltid ut texten som text.
@@ -134,21 +174,43 @@ Registrera komponenten i `main.js` som du gjorde med `single-product`, och lägg
 
 `fetch` ger bara fel (exception) vid nätverksproblem, inte när servern svarar med ett felmeddelande. Därför kontrollerar vi `response.ok` och visar ett begripligt meddelande för användaren i stället för att försöka läsa ett svar som inte finns. Några vanliga statuskoder:
 
+* **400**: meddelandet eller samtalet är för långt, eller så har innehållsfiltret stoppat det. Se nedan om långa samtal.
 * **401**: fel eller saknad nyckel. Kontrollera `models/auth.js`.
-* **429**: för många anrop eller slut på kvot. Vänta en stund.
-* **Kvoten är slut eller nyckeln fungerar inte alls**: fråga på Discord.
+* **429**: för många anrop per minut, dagens gräns är nådd, eller så är tjänsten upptagen. Vänta en stund. Är det dagens gräns får du försöka igen i morgon.
+* **502 och 504**: tjänsten bakom chatten svarade inte eller tog för lång tid. Försök igen.
+* **503**: chatten är tillfälligt avstängd av läraren.
+* **Chatten fungerar inte alls trots att nyckeln är rätt**: fråga på Discord.
+
+Felen kommer i samma JSON-format som resten av Lager API:t, med en `errors`-nyckel som beskriver vad som gått fel. Du kan titta på svaret i fliken Network i webbläsaren för att se den exakta texten.
+
+### Långa samtal
+
+Eftersom vi skickar med hela samtalet varje gång växer det för varje meddelande. När det blir längre än 30 meddelanden eller 8 000 tecken svarar API:t med 400. Ett enkelt sätt att undvika det är att alltid skicka med system-prompten och bara de senaste meddelandena:
+
+```javascript
+// i sendMessage, använd recent i stället för this.messages i anropet
+const [system, ...conversation] = this.messages
+const recent = [system, ...conversation.slice(-10)]
+```
+
+Då glömmer chatten det som sades för länge sedan, men den håller sig inom gränserna. Svaret kapas om modellen vill skriva mer än 600 tokens, det syns på att `result.choices[0].finish_reason` är `length`. Texten kan då sluta mitt i en mening, och i sällsynta fall vara tom, därför kontrollerar vi `answer` i koden ovan. Be gärna system-prompten att svara kort.
 
 ### Valfritt: laddningsindikator och scroll
 
-Ett svar kan ta några sekunder. Visa att något händer genom att lägga till en rad innan `fetch` och ta bort den efteråt:
+Ett svar tar oftast mindre än en sekund, men kan ta längre tid när det är många som chattar. Visa att något händer genom att lägga till en rad innan `fetch`. Raden ska tas bort oavsett om anropet lyckas, ger ett felmeddelande (vi gör `return` i `if (!response.ok)`) eller kastar ett fel, och det löser vi med en `finally`-sats som körs i alla tre fallen:
 
 ```javascript
-// i sendMessage, före fetch
+// i sendMessage, efter this.messages.push(...) och före try
 this.addMessage("Skriver...", "loading-message")
 const loading = this.chatMessages.lastElementChild
 
-// efter fetch (lägg gärna i en finally-sats)
-loading.remove()
+try {
+  // ... som tidigare
+} catch (error) {
+  // ... som tidigare
+} finally {
+  loading.remove()
+}
 ```
 
 Och när chatten blir lång vill vi scrolla ner till det senaste meddelandet. Lägg raden sist i `addMessage`:

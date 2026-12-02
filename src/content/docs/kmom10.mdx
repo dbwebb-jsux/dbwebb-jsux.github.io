@@ -69,10 +69,10 @@ Skriv under rubriken **KRAV 2** i redovisningstexten att du gjort kravet och om 
 
 En stor del av en användarens upplevelse är när saker går fel. Lägg till felhantering i din webbshop för följande delar:
 
-* Felhantering av alla API-anrop till Lager-API:t och OpenAI-API:t med hjälp av `try-catch` för fetch. Se exempel på detta [Using the Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch). Visa tydligt för användare om anropen går fel. Anropen du ska se över är:
+* Felhantering av alla API-anrop till Lager-API:t, inklusive chatten, med hjälp av `try-catch` för fetch. Se exempel på detta [Using the Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch). Visa tydligt för användare om anropen går fel. Anropen du ska se över är:
   * Lager-API:t: hämta `products`, skapa `orders`, skapa `order_items`.
   * Stripe via Lager-API:t: `create-checkout-session` och `session-status`.
-  * OpenAI-API:t i chatten.
+  * Chatten via Lager-API:t: `chat/completions`.
 
   `fetch` ger bara ett fel (exception) vid nätverksproblem. Svarar servern med ett felmeddelande, till exempel 401, 404 eller 500, går anropet ändå igenom, så du måste själv kontrollera `response.ok` (eller `response.status`) och hantera det. Testa både genom att inte ha internet uppkoppling efter sidan laddats (i Chrome DevTools, fliken Network, välj _Offline_ i listan för throttling) och genom att skicka felformaterat data. Med felformaterat menar vi till exempel ett svar som inte är giltig JSON eller ett svar där fält du förväntar dig saknas (till exempel att `products` saknar `name` eller `thumbnail_url`). Sidan ska då visa ett begripligt felmeddelande i stället för att gå sönder eller visa `undefined`.
 

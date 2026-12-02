@@ -3,28 +3,12 @@ title: kmom06 - AI
 description: Kursmoment 6
 ---
 
-import { YouTube } from 'astro-embed';
 import { Image } from 'astro:assets';
 import azureopenai from "../../assets/azureopenai.webp";
 
-:::caution[Kursmaterial uppdateras]
-Börja inte med kursmaterialet innan denna ruta är borta.
-:::
-
-
-:::caution[Beställ API-nyckeln redan nu]
-Nyckeln till Azure OpenAI kommer med mail en tid efter att du beställt den, ibland flera timmar. Beställ den redan nu via [BTH:s självserviceportal](https://bth.topdesk.net/), instruktioner finns i övningen [Azure OpenAI API](/kunskap/azure_openai_api), så att du inte blir stående utan nyckel mitt i veckan.
-
-Nyckeln är personlig, har begränsad kvot och checkas in i `models/auth.js` som en kompromiss för att kunna göra kursen utan egen server. Dela den inte med andra.
-:::
-
-I kursmomentet tittar vi på hur vi kan använda AI för att skapa en kundtjänstchatt.
+I kursmomentet tittar vi på hur vi kan använda AI för att skapa en kundtjänstchatt. Chatten pratar med en språkmodell via Lager API:t, så du använder samma API-nyckel som tidigare och behöver inte beställa något nytt.
 
 <Image src={azureopenai} alt="Azure and OpenAI logos" />
-
-I videon nedan visar Emil hur det kan se ut när vi är klara med kmom06.
-
-<YouTube posterQuality="max" id="_4eePVqvPuY" />
 
 
 ### En branch för kmom06
@@ -39,8 +23,7 @@ git checkout -b kmom06
 
 ## Läsa & titta
 
-{/* TODO tid: teacher decision */}
-<p class="time">(Ungefär X studietimmar)</p>
+<p class="time">(Ungefär 4 studietimmar)</p>
 
 ### Kurslitteratur
 
@@ -53,7 +36,7 @@ Läs kapitlet "11. User Interface Systems and Atomic Design". Fokusera på hur e
 
 <p class="time">(Ungefär 6 studietimmar)</p>
 
-* Gör övningen [Azure OpenAI API](/kunskap/azure_openai_api).
+* Gör övningen [Chatta med AI via Lager API:t](/kunskap/azure_openai_api).
 
 
 ## Uppgifter
@@ -62,7 +45,7 @@ Läs kapitlet "11. User Interface Systems and Atomic Design". Fokusera på hur e
 
 Uppgifterna ska vara ditt eget arbete. Dokumentet [Fusk och disciplinnämnden](/kunskap/fusk_och_disciplin) beskriver vad som är tillåtet och inte, bland annat att du får använda AI som hjälplärare men inte som kodgenerator, och vad som händer vid misstänkt fusk. Läs det innan du lämnar in.
 
-* Gör uppgiften "[Chilla lite](/uppgifter/chilla_lite)" enligt kravspecifikationen och lämna in enligt nedan.
+* Gör uppgiften "[Chilla lite](/uppgifter/chilla_lite)". Den har ingen inlämning och ingen rapport, och räknas inte i betyget.
 
 * Gör uppgiften "[Webbshoppen del 6](/uppgifter/webbshoppen_del_6)" enligt kravspecifikationen och lämna in enligt nedan.
 
@@ -76,6 +59,6 @@ Gör din inlämning som en Pull Request enligt instruktionen i kmom01.
 Svara på nedanstående frågor i filen `reflections/kmom06.md` i ditt repo, mallen med frågorna finns redan där, och ta med filen i din inlämning. Se till att du skriver 5-8 meningar per fråga om dina lärdomar och reflektioner. Vi vill inte läsa vad ChatGPT, Claude eller Copilot har för reflektioner, men vad ni har lärt er under veckan.
 
 * Vilken nytta ser du med Design Systems och Atomic Design ?
-* Upplever du API sättet att kommunicera med OpenAI's LLMs som ett sätt som öppnar möjligheter för dig som webbprogrammerare?
+* Upplever du API sättet att kommunicera med en LLM som ett sätt som öppnar möjligheter för dig som webbprogrammerare?
 * Vilken är din TIL för detta kmom?
 * Vilken är din ITCIL (In This Course I Learned) för kursen som helhet?
