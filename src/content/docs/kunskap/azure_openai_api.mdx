@@ -83,6 +83,23 @@ export default class ChatWindow extends HTMLElement {
     paragraph.className = className
     paragraph.textContent = text
     this.chatMessages.appendChild(paragraph)
+    // Scrolla ner till det senaste meddelandet
+    this.chatMessages.scrollTop = this.chatMessages.scrollHeight
+  }
+
+  setWaiting(waiting) {
+    const input = this.querySelector(".new-message")
+
+    // Ett svar kan ta en stund, då ska vi inte kunna skicka nästa meddelande
+    input.disabled = waiting
+    this.querySelector(".chat-form button").disabled = waiting
+
+    if (waiting) {
+      this.addMessage("Skriver...", "loading-message")
+    } else {
+      this.querySelector(".loading-message").remove()
+      input.focus()
+    }
   }
 
   showError(text) {
@@ -94,6 +111,7 @@ export default class ChatWindow extends HTMLElement {
   async sendMessage(message) {
     this.addMessage(message, "user-message")
     this.messages.push({ role: "user", content: message })
+    this.setWaiting(true)
 
     try {
       const response = await fetch(url, {
@@ -122,6 +140,8 @@ export default class ChatWindow extends HTMLElement {
     } catch (error) {
       console.error(error)
       this.showError("Kunde inte nå chatten, kontrollera din uppkoppling och försök igen.")
+    } finally {
+      this.setWaiting(false)
     }
   }
 
@@ -165,6 +185,8 @@ Lägg sedan `<chat-window></chat-window>` där chatten ska visas, till exempel l
 * **`api_key` i bodyn** skickar vi med på samma sätt som när du anropar Lager API:t med `POST`. Svaret har samma form som OpenAI:s, därför hittar vi texten i `result.choices[0].message.content`.
 * **`this.querySelector`** söker bara inuti komponenten. Med `document.getElementById` kan vi råka hitta ett annat element med samma id om det finns flera chattar på sidan.
 * **`<form>` med `submit`** gör att Enter och knappen fungerar likadant, även på mobil. `keyup` triggas även av andra tangenter och går att missa med mobila tangentbord. Vi anropar `event.preventDefault()` så att sidan inte laddas om. Tomma meddelanden stoppar vi i koden med `trim()`. Vi använder inte `required`, för då blir fältet rött (`:user-invalid` från formulär-CSS:en i kmom04) varje gång vi har skickat ett meddelande och tömt det.
+* **`setWaiting`** visar "Skriver..." och stänger av fältet och knappen medan vi väntar på svaret. Ett kort svar tar en sekund, men ett långt kan ta tio sekunder, och utan indikator ser chatten ut att hänga. Utan avstängt fält kan användaren dessutom skicka nästa meddelande innan det första är besvarat, och då hamnar samtalet i fel ordning. Vi anropar den i `finally`, som körs både när svaret kommer, när vi gör `return` vid ett fel och när `fetch` kastar ett fel, så att fältet alltid öppnas igen.
+* **`scrollTop`** sist i `addMessage` scrollar chattrutan ner till det senaste meddelandet. Utan den hamnar svaren under den synliga delen av rutan.
 * **`showError`** skriver ut felet och tar bort det senaste meddelandet ur `messages`. Det är viktigt: listan skickas med vid nästa anrop, så ett meddelande som nekats (för långt, blockerat) skulle annars göra att alla följande anrop också nekas.
 * **`messages`-listan** innehåller hela samtalet. Vi skickar med alla meddelanden varje gång, annars minns inte modellen vad som sagts tidigare. Svaret sparas med `role: "assistant"`.
 * **System-prompten** (`role: "system"`) bestämmer hur modellen beter sig. Exemplet ovan är bara ett exempel, skriv din egen som passar din webbshop: vad säljer du, hur ska chatten svara, vad ska den göra om den inte vet svaret? Testa dig fram, den spelar stor roll.
@@ -195,33 +217,9 @@ const recent = [system, ...conversation.slice(-10)]
 
 Då glömmer chatten det som sades för länge sedan, men den håller sig inom gränserna. Svaret kapas om modellen vill skriva mer än 600 tokens, det syns på att `result.choices[0].finish_reason` är `length`. Texten kan då sluta mitt i en mening, och i sällsynta fall vara tom, därför kontrollerar vi `answer` i koden ovan. Be gärna system-prompten att svara kort.
 
-### Valfritt: laddningsindikator och scroll
-
-Ett svar tar oftast mindre än en sekund, men kan ta längre tid när det är många som chattar. Visa att något händer genom att lägga till en rad innan `fetch`. Raden ska tas bort oavsett om anropet lyckas, ger ett felmeddelande (vi gör `return` i `if (!response.ok)`) eller kastar ett fel, och det löser vi med en `finally`-sats som körs i alla tre fallen:
-
-```javascript
-// i sendMessage, efter this.messages.push(...) och före try
-this.addMessage("Skriver...", "loading-message")
-const loading = this.chatMessages.lastElementChild
-
-try {
-  // ... som tidigare
-} catch (error) {
-  // ... som tidigare
-} finally {
-  loading.remove()
-}
-```
-
-Och när chatten blir lång vill vi scrolla ner till det senaste meddelandet. Lägg raden sist i `addMessage`:
-
-```javascript
-this.chatMessages.scrollTop = this.chatMessages.scrollHeight
-```
-
 ### Exempel på CSS
 
-Chatten behöver lite CSS för att se ut som en chatt. Klasserna `.input` och `.button` kommer från formulär-CSS:en i kmom04, här är en enkel start i `chat.css` som du får bygga vidare på:
+Chatten behöver lite CSS för att se ut som en chatt. Uppgiften kräver att chatten är integrerad i webbshoppens design. Exemplet nedan har fasta färger för att vara enkelt att läsa, men byt ut dem mot dina egna CSS-variabler från `variables.css` (till exempel `var(--background-color)` och `var(--text-color)`), annars ser chatten fel ut när du byter till mörkt läge. Klasserna `.input` och `.button` kommer från formulär-CSS:en i kmom04, här är en enkel start i `chat.css` som du får bygga vidare på:
 
 ```css
 chat-window {
