@@ -57,6 +57,7 @@ Använd `thumbnail_url` i listor och kort, och `image_url` när bilden ska visas
   alt="Album art ${product.name}" />
 ```
 
+* För att `srcset` ska fungera i en webbkomponent måste du skicka med `image_url` till komponenten, på samma sätt som `thumbnail_url` (se `data` i `renderProducts`).
 * `sizes` talar om för webbläsaren hur bred bilden kommer att vara på sidan, och webbläsaren väljer utifrån det och pixeldensiteten vilken bild i `srcset` som ska laddas ner.
 * `width` och `height` låter webbläsaren reservera plats för bilden innan den har laddats, så att sidan inte hoppar när bilderna kommer. Lägg till `height: auto` i din CSS om bilden ska skalas med bredden.
 * `loading="lazy"` gör att bilder som ligger utanför skärmen inte laddas ner förrän användaren scrollar nära dem.
